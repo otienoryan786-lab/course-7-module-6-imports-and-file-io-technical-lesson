@@ -1,160 +1,116 @@
 # Technical Lesson: Imports & File I/O
 
-## Learning Goals
+This application demonstrates how Python modules, command-line arguments, and
+file I/O can work together in a small user-log manager.
 
-- Use Python's import system to modularize and reuse code efficiently.
-- Apply File Input/Output (I/O) to persist and retrieve data from external files.
-- Handle file access safely with `with open()` and exception handling.
-- Structure Python applications using standard configuration and modularization techniques.
+## Application functionality
 
-## Introduction
+The CLI can:
 
-In Python, separating code into modules and working with external files are essential for building real-world applications. This lesson will cover:
+- Append a timestamped action to `data/user_logs.txt`.
+- Search the log for a keyword without regard to letter case.
+- Print a clear message when the log file is missing.
+- Display command help when no subcommand is supplied.
 
-- Importing built-in or custom modules.
-- Writing logs to an external file.
-- Searching and filtering logs from a file.
-- Preventing application crashes using exception handling.
+The application uses `lib/logger.py` for reusable file operations and
+`lib/main.py` for argument parsing and command dispatch. Importing the logger
+module does not create log entries or print search results; those actions occur
+only when a CLI command is run.
 
-Let’s consider a user activity tracking application where logs need to be written and retrieved from a file. The application currently supports:
+## Project structure
 
-- Writing hardcoded messages to the console.
+```text
+lib/
+  logger.py  # Reusable log-writing and searching functions
+  main.py    # argparse-based CLI entry point
+data/
+  user_logs.txt  # Persistent log entries
+```
 
-However, it lacks:
+## Setup
 
-- Persisting actions to a file for record-keeping.
-- Filtering user activity logs by keywords.
-- Handling errors like missing log files gracefully.
-
-To solve these issues, we will:
-
-1. Write logs to a file using `with open()` and the `datetime` module.  
-2. Read logs from the file and filter based on keywords.  
-3. Handle missing files using a `try-except` block.  
-4. Organize logic using importable Python modules.
-
-## Code Along
-
-### Setting Up the Project
-
-To get started, clone the repository and install any necessary requirements:
+The Pipenv configuration targets Python 3.10, and the CLI uses only the Python
+standard library.
 
 ```bash
-git clone <repo-url>
-cd course-7-module-6-imports-and-file-io
 pipenv install
 pipenv shell
 ```
 
-Now, let's define the structure of our logger module.
+You can also run the application directly with your system Python:
 
-### Writing Logs to a File
-
-We will use the `datetime` module to timestamp actions and `with open()` to append to a file.
-
-#### Example: `log_action()`
-
-```python
-from datetime import datetime
-
-def log_action(action, log_file="data/user_logs.txt"):
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    with open(log_file, "a") as file:
-        file.write(f"[{timestamp}] {action}\n")
+```bash
+python3 lib/main.py --help
 ```
 
-- Appends each action to `user_logs.txt` with a timestamp.  
-- Uses `with open()` for automatic file closure.
+## Usage
 
-### Searching Logs by Keyword
+### Log an action
 
-We can retrieve only the lines that match a search term.
-
-#### Example: `search_logs()`
-
-```python
-def search_logs(keyword, log_file="data/user_logs.txt"):
-    try:
-        with open(log_file, "r") as file:
-            matches = [line.strip() for line in file if keyword.lower() in line.lower()]
-            if matches:
-                print("\nFiltered Logs:")
-                for match in matches:
-                    print(match)
-            else:
-                print("No matching log entries found.")
-    except FileNotFoundError:
-        print("Log file not found.")
+```bash
+python3 lib/main.py log "testing code"
+python3 lib/main.py log "deploying code"
 ```
 
-- Safely opens and reads the file.  
-- Filters matching lines using a list comprehension.  
-- Gracefully handles missing files.
+Each command appends a line like:
 
-### CLI Entry Point
-
-We are currently using `argparse` to allow users to log actions or search logs from the terminal.
-
-#### Example: `main.py`
-
-```python
-import argparse
-from logger import log_action, search_logs
-
-def main():
-    parser = argparse.ArgumentParser(description="User Log Management CLI Tool")
-    subparsers = parser.add_subparsers(dest="command")
-
-    log_parser = subparsers.add_parser("log", help="Log a user action")
-    log_parser.add_argument("action", type=str, help="The action to log")
-
-    search_parser = subparsers.add_parser("search", help="Search logs by keyword")
-    search_parser.add_argument("keyword", type=str, help="Keyword to filter logs")
-
-    args = parser.parse_args()
-
-    if args.command == "log":
-        log_action(args.action)
-    elif args.command == "search":
-        search_logs(args.keyword)
-    else:
-        parser.print_help()
-
-if __name__ == "__main__":
-    main()
+```text
+[2026-12-14 15:04:56] testing code
 ```
 
-If you run `python lib/main.py`, you should see a list of the commands you can run:
-* log
-* search
+The timestamp uses the local system time and the format `YYYY-MM-DD HH:MM:SS`.
 
-Try running these in the terminal, such as:
-`python lib/main.py log "testing code"`
-`python lib/main.py log "deploying code"`
-`python lib/main.py log "patching code"`
+### Search for a keyword
 
-If you search for 'code'you should see all of these printed to the terminal:
-`python lib/main.py search "code"`
+```bash
+python3 lib/main.py search "code"
+python3 lib/main.py search "DEPLOYING"
+```
 
-If you search for 'deploying' or 'testing' however, you will only see the one that includes that word.
+The search is case-insensitive and prints each matching line. It prints nothing
+when no entries match.
 
-You should also be able to view your logs in `data/user_logs.txt`.
+### View command help
 
-## Best Practices for File I/O and Imports
+```bash
+python3 lib/main.py --help
+```
 
-- Always use `with open()` to safely handle files and automatically close them.  
-- Use `try-except` blocks to catch errors such as missing files or permission issues.  
-- Keep import statements at the top of your Python files.  
-- Separate logic into reusable modules to improve organization and readability.  
-- Avoid hardcoding file paths—use variables or configs when possible.
+## Completed CLI example
 
-## Conclusion
+![Completed CLI example](docs/cli-screenshot.png)
 
-By mastering Imports and File I/O, developers can:
+The example shows the help output followed by logging and searching for an
+action.
 
-- Structure Python applications for maintainability and reuse.  
-- Persist data through external files safely and efficiently.  
-- Handle errors without crashing the application.  
-- Build scalable CLI tools that integrate clean code and modular design.
+## Code intent and documentation
 
-These foundational skills are essential for working with real-world data and building production-level Python applications.
+- `log_action(action, log_file=DEFAULT_LOG_FILE)` appends one timestamped entry
+  with UTF-8 encoding.
+- `search_logs(keyword, log_file=DEFAULT_LOG_FILE)` reads entries and prints
+  case-insensitive matches.
+- `DEFAULT_LOG_FILE` is resolved from the module location, so commands work
+  regardless of the directory from which the script is launched.
+- `main()` defines the CLI commands and delegates file operations to the logger
+  module.
+- Function and module docstrings describe each unit's responsibility, while
+  the README explains how the application behaves from a user's perspective.
+
+## File I/O best practices used
+
+- Use `with open()` so files close automatically.
+- Specify `encoding="utf-8"` for predictable text handling.
+- Resolve the default file path from `__file__` instead of relying on the current
+  working directory.
+- Catch `FileNotFoundError` at the user-facing file operation.
+- Keep reusable file logic separate from CLI argument parsing.
+- Avoid import-time side effects so modules remain safe to import and test.
+
+## Learning goals
+
+- Use Python's import system to organize reusable code.
+- Read and append to external files safely.
+- Handle missing files without crashing the application.
+- Build a small CLI with `argparse`.
+- Document code intent for other developers and explain application behavior
+  for users.
